@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Building 9, Apartment 21</title>
+<style>
+/* Sage drafting film, dark green ink, and the majlis green for whatever is live. */
+:root{--film:#d9dcd3;--ink:#1f2c28;--soft:#51605a;--line:rgba(31,44,40,.28);--paper:#f5f6f1;--live:#176a52;--on:#fff;
+  --face:Bahnschrift,"DIN Alternate","D-DIN","Barlow","Segoe UI",system-ui,sans-serif}
+html[lang=ar]{--face:"Dubai","IBM Plex Sans Arabic","Geeza Pro","Segoe UI",Tahoma,sans-serif}
+body.dark{--film:#121c18;--ink:#e3eae5;--soft:#9eaea6;--line:rgba(227,234,229,.28);--paper:#1d2a25;--live:#6cc7a4;--on:#121c18}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;background:var(--film)}
+body{font:400 15px/1.4 var(--face);color:var(--ink);-webkit-font-smoothing:antialiased;transition:color .5s;user-select:none;-webkit-user-select:none}
+button,input,dialog,select{font:inherit;color:inherit}
+button{background:none;border:0;padding:0;cursor:pointer;touch-action:manipulation}
+#stage{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;opacity:0;transition:opacity .6s}
+.ready #stage{opacity:1}
+body:not(.ready) :is(#staff,#foot>:not(#say),nav){visibility:hidden}
+.bit{position:fixed;z-index:3}
+#title,.word,#say,.seg,#staff,#sunbox{text-shadow:0 0 3px var(--film),0 0 8px var(--film),0 0 14px var(--film)} /* stays readable when the model is zoomed in behind it */
+:focus-visible{outline:2px solid var(--live);outline-offset:3px;border-radius:2px}
+
+/* title block */
+#title{inset-block-start:26px;inset-inline-start:30px;pointer-events:none}
+#title h1{font-size:27px;font-weight:600;font-stretch:78%;letter-spacing:.005em;line-height:1.05}
+#title p{color:var(--soft);margin-top:5px}
+#title p b{color:var(--ink);font-weight:400}
+
+/* top controls */
+#top{inset-block-start:26px;inset-inline-end:30px;display:flex;align-items:center;gap:22px}
+#views{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+#views button{padding:8px 17px;min-height:38px;border-inline-start:1px solid var(--line)}
+#views button:first-child{border:0}
+#views button[aria-pressed=true]{background:var(--ink);color:var(--film)}
+#views button:focus-visible{outline-offset:-4px;outline-color:var(--live)}
+.word{min-height:38px;border-bottom:1px solid transparent;color:var(--soft)}
+.word:hover{color:var(--ink)}
+#rooms{appearance:none;background:none;border:0;border-bottom:1px solid var(--line);border-radius:0;padding-inline:0 18px;cursor:pointer;max-width:190px;background:linear-gradient(45deg,transparent 50%,currentColor 50%) right 6px center/5px 5px no-repeat,linear-gradient(-45deg,transparent 50%,currentColor 50%) right 1px center/5px 5px no-repeat}
+html[dir=rtl] #rooms{background-position:left 1px center,left 6px center}
+#rooms option{background:var(--paper);color:var(--ink)}
+.word[aria-pressed=true]{color:var(--ink);box-shadow:inset 0 -2px var(--live)}
+
+/* levelling staff: wall height */
+#staff{inset-inline-end:30px;top:50%;transform:translateY(-56%);width:104px;display:flex;flex-direction:column;align-items:flex-end;gap:10px;text-align:end}
+#staff h2,#sunbox h2{font-size:14px;font-weight:400;color:var(--soft);line-height:1.25}
+#rod{position:relative;width:26px;height:208px;margin-block:10px 8px;border:1px solid var(--ink);background:var(--paper)}
+#rod svg{position:absolute;inset:0;width:100%;height:100%}
+#rod .m{fill:var(--ink)}
+#staffHead{position:absolute;inset-inline-end:100%;margin-inline-end:5px;transform:translateY(50%);white-space:nowrap;display:flex;align-items:center;gap:7px;pointer-events:none;font-size:16px;font-variant-numeric:tabular-nums}
+#staffHead::after{content:"";border:6px solid transparent;border-inline-start-color:var(--live);border-inline-end:0;margin-inline-end:1px}
+#staffRange{position:absolute;inset:-12px -14px;width:calc(100% + 28px);height:calc(100% + 24px);opacity:0;writing-mode:vertical-lr;direction:rtl;cursor:ns-resize;margin:0}
+#rod:has(:focus-visible){outline:2px solid var(--live);outline-offset:5px}
+#staff label{display:flex;gap:7px;align-items:flex-start;justify-content:flex-end;font-size:14px;line-height:1.25;color:var(--soft);cursor:pointer;flex-direction:row-reverse}
+#low{accent-color:var(--live);width:16px;height:16px;margin-top:1px;flex:none}
+
+/* bottom: what is happening, the scale-bar timeline, the sun */
+#foot{inset-inline:30px;inset-block-end:24px;display:grid;grid-template-columns:auto 1fr auto;gap:8px 26px;align-items:end;pointer-events:none}
+#foot>*{pointer-events:auto}
+#say{grid-column:1/-1;justify-self:center;min-height:21px;color:var(--ink);font-size:16px;text-align:center;pointer-events:none;margin-bottom:8px}
+#go{display:flex;gap:4px;align-self:center}
+#go button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+#play{background:var(--live);color:var(--on)}
+#go svg{width:20px;height:20px;fill:currentColor}
+#back.on{color:var(--live)}
+html[dir=rtl] #go svg{transform:scaleX(-1)}
+#play svg{display:none}#play[data-s=play] .p1,#play[data-s=pause] .p2,#play[data-s=again] .p3{display:block}
+#time{position:relative;height:62px}
+#scale{position:absolute;inset:12px 0 0;display:flex}
+.seg{flex:1 1 0;min-width:0;text-align:start;display:flex;flex-direction:column;gap:9px;color:var(--soft);position:relative;z-index:2}
+.seg i{display:block;height:12px;border:1px solid var(--ink);border-inline-start-width:0;background:linear-gradient(var(--ink) 50%,transparent 50%)}
+.seg:nth-child(even) i{background:linear-gradient(transparent 50%,var(--ink) 50%)}
+.seg:first-child i{border-inline-start-width:1px}
+.seg span{font-size:14px;line-height:1.2;padding-inline-end:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg:hover span,.seg.now span{color:var(--ink)}
+.seg.now span{box-shadow:inset 0 -2px var(--live);align-self:flex-start;padding-inline-end:0;padding-bottom:3px;max-width:100%}
+#head{position:absolute;top:0;z-index:3;width:0;pointer-events:none}
+#head::before{content:"";position:absolute;inset-inline-start:-7px;top:-1px;border:7px solid transparent;border-top:11px solid var(--live);border-bottom:0}
+#head::after{content:"";position:absolute;inset-inline-start:-1px;top:10px;width:2px;height:15px;background:var(--live)}
+#seek{position:absolute;inset:-6px -8px auto;width:calc(100% + 16px);height:34px;margin:0;opacity:0;cursor:ew-resize;z-index:4}
+#time:has(#seek:focus-visible) #scale{outline:2px solid var(--live);outline-offset:6px}
+#stageName{display:none}
+#sunbox{display:flex;align-items:flex-end;gap:18px}
+#arc{position:relative;width:120px;height:64px}
+#arc svg{width:120px;height:64px;overflow:visible;display:block}
+#arc .a{fill:none;stroke:var(--line);stroke-width:1.5}
+#arc .h{stroke:var(--ink);stroke-width:1}
+#disc{fill:var(--live);stroke:var(--film);stroke-width:2}
+#clock{position:absolute;inset-inline:0;bottom:12px;text-align:center;font-size:17px;font-variant-numeric:tabular-nums;pointer-events:none}
+#hour{position:absolute;inset:-8px -6px 0;width:calc(100% + 12px);height:calc(100% + 8px);opacity:0;margin:0;cursor:ew-resize}
+#arc:has(:focus-visible){outline:2px solid var(--live);outline-offset:5px}
+#lamps{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:44px;min-height:44px;font-size:14px;color:var(--soft)}
+#lamps svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.5}
+#lamps[aria-pressed=true]{color:var(--ink)}#lamps[aria-pressed=true] .b{fill:#f2b65e}
+
+/* labels that live on the model */
+#labels{position:fixed;inset:0;pointer-events:none;z-index:1;overflow:hidden;direction:ltr}
+.room,.dim{position:absolute;left:0;top:0;transition:opacity .35s;opacity:0;text-align:center;white-space:nowrap;line-height:1.15}
+:dir(rtl) :is(.room,.dim){direction:rtl}
+.room{pointer-events:none;padding:5px 10px 6px;background:var(--paper);border-radius:99px;font-size:14px;display:flex;gap:8px;color:var(--ink)}
+.room:hover{background:var(--ink);color:var(--film)}.room:hover span{color:inherit}
+.room b{font-weight:400}.room span{color:var(--live);font-variant-numeric:tabular-nums}
+.dim{font-size:14px;color:var(--soft);background:var(--film);padding:1px 7px}
+#pin{position:absolute;left:0;top:0;opacity:0}
+#pin::before{content:"";position:absolute;width:22px;height:13px;margin:-7px 0 0 -11px;border:2px solid var(--live);border-radius:50%}
+#tip{position:fixed;left:0;top:0;z-index:4;pointer-events:none;background:var(--paper);padding:7px 13px 8px;border-radius:17px;line-height:1.25;max-width:270px}
+#tip b{font-weight:600;font-stretch:88%;font-size:16px}#tip span{color:var(--soft);margin-inline-start:8px;font-variant-numeric:tabular-nums}#tip em{display:block;font-style:normal;color:var(--live);font-size:14px}
+#tip em:empty,#tip span:empty{display:none}
+
+#about{border:0;background:var(--paper);color:var(--ink);padding:30px 32px 26px;max-width:min(540px,calc(100vw - 32px));margin:auto;border-radius:4px;user-select:text;-webkit-user-select:text}
+#about::backdrop{background:rgba(16,25,28,.5)}
+#about h2{font-size:23px;font-weight:600;font-stretch:80%;margin-bottom:12px}#about p{margin-bottom:11px;line-height:1.5}
+#about button{margin-top:8px;padding:9px 20px;min-height:42px;background:var(--ink);color:var(--film);border-radius:3px}
+#none{display:none}.no3d #none{display:grid;position:fixed;inset:0;place-content:center;text-align:center;padding:30px;background:var(--film);z-index:9}
+
+/* moving to another room while standing inside */
+#stage{will-change:opacity}.ready.blink #stage{opacity:0;transition-duration:.18s}
+
+/* standing inside: the picture gets a solid margin above and below, so every control stays readable */
+body::before,body::after{content:"";position:fixed;inset-inline:0;z-index:2;background:var(--film);transition:transform .7s cubic-bezier(.3,.7,.2,1),background .5s;pointer-events:none}
+body::before{top:0;height:88px;transform:translateY(-100%)}body::after{bottom:0;height:104px;transform:translateY(100%)}
+body[data-view=inside]::before,body[data-view=inside]::after,body.close::before,body.close::after{transform:none}
+/* the same margins appear when you zoom in close, so the controls never sit on the furniture */
+body.close:not([data-view=inside])::after{height:138px}body.close #staff{background:var(--film);padding:14px 14px 14px 10px;border-radius:4px;width:118px;inset-inline-end:16px}
+[data-view=inside] :is(#staff,#sizes,#time,#go){visibility:hidden}
+[data-view=inside] #foot{inset-block-end:20px}[data-view=inside] #say{grid-row:1;grid-column:1/3;justify-self:start;align-self:center;margin:0;text-align:start}[data-view=inside] #sunbox{grid-row:1;grid-column:3}[data-view=inside] :is(#time,#go){display:none}
+@media (max-width:1080px){#foot{gap:8px 18px}.seg span{font-size:13px;white-space:normal;line-height:1.1}}
+@media (max-width:760px){
+  #title{inset-block-start:16px;inset-inline-start:16px}#title h1{font-size:22px}#title p{font-size:14px;margin-top:2px}
+  #top{inset-block-start:9px;inset-inline-end:16px;gap:14px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100vw - 32px)}
+  #views{position:fixed;top:74px;inset-inline:16px}#views button{flex:1;min-height:40px;padding:8px 4px}
+  #sizes{display:none}#rooms{max-width:34vw}body::before{height:126px}body::after{height:150px}body.close:not([data-view=inside])::after{height:212px}body.close #staff{width:92px;padding:12px 8px 12px 4px;inset-inline-end:8px}[data-view=inside] #say{grid-row:1;grid-column:1/-1;min-height:0}[data-view=inside] #sunbox{grid-row:2;grid-column:1/-1}
+  #staff{inset-inline-end:14px;width:44px;transform:translateY(-62%)}#staff h2,#staff label{display:none}#rod{height:150px;width:22px}#staffHead{font-size:14px}
+  #foot{inset-inline:16px;inset-block-end:14px;grid-template-columns:auto 1fr;gap:6px 16px}
+  #say{font-size:15px;margin-bottom:2px;min-height:42px;display:grid;place-content:end center}#go{grid-row:3;grid-column:1}#sunbox{grid-row:3;grid-column:2;justify-self:end}
+  #time{grid-row:2;grid-column:1/-1;height:50px}.seg span{display:none}#stageName{display:block;position:absolute;bottom:0;inset-inline-start:0;font-size:14px;pointer-events:none}
+}
+/* upright tablets: the room list drops to a second row; sideways phones: everything a little tighter */
+@media (min-width:761px) and (max-width:980px) and (min-height:481px){#rooms,#sizes{position:fixed;top:72px}#rooms{inset-inline-end:30px;width:200px}#sizes{inset-inline-end:252px}}
+@media (min-width:761px) and (max-width:900px) and (min-height:481px){.seg span{display:none}#stageName{display:block;position:absolute;bottom:0;inset-inline-start:0;font-size:14px;pointer-events:none}}
+@media (min-width:761px) and (max-width:980px) and (max-height:480px){#sizes{display:none}#title h1{font-size:20px}#title p{font-size:13px}#top{gap:12px}#rooms{width:108px}}
+/* upright phones: the room list and the notes get a row of their own under the views */
+@media (max-width:760px) and (min-height:481px){#rooms,#info{position:fixed;top:124px}#rooms{inset-inline-start:16px;max-width:52vw;width:190px}#info{inset-inline-end:16px}body::before{height:170px}}
+@media (max-height:620px){#staff{transform:translateY(-64%)}#staff label{display:none}#rod{height:130px}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="stage"></canvas>
+<div id="labels"><div id="pin"></div></div>
+
+<header id="title" class="bit"><h1><span data-t="brand">Building 9</span><span data-t="sep">,</span> <span data-t="home">Apartment 21</span></h1><p data-t="area">240 m² of rooms and a 58 m² roof terrace</p></header>
+
+<nav id="top" class="bit">
+  <select id="rooms" class="word" data-a="goto" aria-label="Go to a room"></select>
+  <button id="sizes" class="word" type="button" aria-pressed="true" data-t="sizes">Room names</button>
+  <button id="info" class="word" type="button" data-t="about">About this plan</button>
+  <button id="lang" class="word" type="button" lang="ar">العربية</button>
+  <div id="views" role="group" data-a="views" aria-label="View">
+    <button type="button" data-v="model" aria-pressed="true" data-t="model">Model</button><button type="button" data-v="plan" aria-pressed="false" data-t="plan">Plan</button><button type="button" data-v="inside" aria-pressed="false" data-t="inside">Inside</button>
+  </div>
+</nav>
+
+<section id="staff" class="bit">
+  <h2 data-t="height">Wall height</h2>
+  <div id="rod">
+    <svg viewBox="0 0 26 300" preserveAspectRatio="none" aria-hidden="true"><defs><pattern id="e" width="26" height="20" patternUnits="userSpaceOnUse"><path class="m" d="M0 0h13v2h-9v2h9v2h-9v2h9v2H0zM13 10h13v10H13v-2h9v-2h-9v-2h9v-2h-9z"/></pattern></defs><rect width="26" height="300" fill="url(#e)"/></svg>
+    <div id="staffHead"><span id="staffRead">3.00 m</span></div>
+    <input id="staffRange" type="range" min="0.1" max="3" step="0.05" value="3" aria-orientation="vertical" data-a="height" aria-label="Wall height">
+  </div>
+  <label><input id="low" type="checkbox" checked><span data-t="low">Lower the walls in front</span></label>
+</section>
+
+<footer id="foot" class="bit">
+  <p id="say" role="status">Unrolling the drawing…</p>
+  <div id="go">
+    <button id="back" type="button" aria-pressed="false" data-a="rewind" aria-label="Play backwards"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M15 3v14L4 10z"/></svg></button>
+    <button id="play" type="button" data-s="play"><svg class="p1" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 3v14l11-7z"/></svg><svg class="p2" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 3h4v14H5zM11 3h4v14h-4z"/></svg><svg class="p3" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3a7 7 0 1 0 7 7h-2.2A4.8 4.8 0 1 1 10 5.2V8l5-4-5-4z"/></svg></button>
+  </div>
+  <div id="time"><div id="scale"></div><div id="head"></div><input id="seek" type="range" min="0" max="30" step="0.05" value="0" data-a="build" aria-label="Build timeline"><span id="stageName"></span></div>
+  <div id="sunbox">
+    <button id="lamps" type="button" aria-pressed="false"><svg viewBox="0 0 26 26" aria-hidden="true"><path d="M13 1v7"/><path class="b" d="M5 18a8 8 0 0 1 16 0z"/><path d="M10 21a3 3 0 0 0 6 0"/></svg><span data-t="lamps">Lamps</span></button>
+    <div id="arc"><svg viewBox="0 0 120 64" aria-hidden="true"><path class="a" d="M10 56A50 46 0 0 1 110 56"/><path class="h" d="M0 56h120"/><circle id="disc" r="8" cx="60" cy="10"/></svg><span id="clock">15:30</span><input id="hour" type="range" min="6" max="24" step="0.25" value="15.5" data-a="time" aria-label="Time of day"></div>
+  </div>
+</footer>
+
+<div id="tip" hidden><b></b><span></span><em></em></div>
+<dialog id="about"><h2 data-t="about">About this plan</h2><p data-t="ab1"></p><p data-t="ab2"></p><p data-t="ab3"></p><p data-t="ab4"></p><button id="closeAbout" type="button" data-t="close">Close</button></dialog>
+<p id="none">This page needs 3D graphics. Turn on hardware acceleration in your browser, or open it in Chrome or Edge.<br><br>تحتاج هذه الصفحة إلى رسومات ثلاثية الأبعاد. فعّل تسريع الأجهزة في المتصفح، أو افتحها في كروم أو إيدج.</p>
+
+<script>window.BOOT = [];</script>
+<script src="three.js"></script>
+<script src="plan.js"></script>
+<script src="text.js"></script>
+<script src="kit.js"></script>
+<script src="home.js"></script>
+<script src="fitted.js"></script>
+<script src="rooms.js"></script>
+<script src="app.js"></script>
+<script>/* let the page show first, then build the home one step at a time */
+(() => { const next = () => { const f = BOOT.shift(); if (f) { f(); setTimeout(next); } }; let on = 0; const go = () => { if (!on) { on = 1; setTimeout(next); } }; requestAnimationFrame(go); setTimeout(go, 400); })();</script>
+</body>
+</html>
